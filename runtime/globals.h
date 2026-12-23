@@ -93,11 +93,8 @@ const word kHashImag = 1000003;
 #ifndef __has_builtin
 #define __has_builtin(x) 0
 #endif
-#ifndef __has_cpp_atttribute
-#define __has_cpp_atttribute(x) 0
-#endif
 
-#if __GNUG__ && __GNUC__ < 5
+#if __GNUG__ && __GNUC__ < 5 && !defined(__clang__)
 #define IS_TRIVIALLY_COPYABLE(T) __has_trivial_copy(T)
 #else
 #define IS_TRIVIALLY_COPYABLE(T) std::is_trivially_copyable<T>::value
@@ -147,8 +144,7 @@ inline D bit_cast(const S& src) {
   (reinterpret_cast<char*>(&reinterpret_cast<ty*>(16)->memb) -                 \
    reinterpret_cast<char*>(16))
 
-#if __has_cpp_atttribute(nodiscard) ||                                         \
-    (__GNUC__ >= 5 || __GNUC__ == 4 && __GNUC_MINOR__ >= 8)
+#if __cplusplus >= 201703L
 #define NODISCARD [[nodiscard]]
 #else
 #define NODISCARD __attribute__((warn_unused_result))
