@@ -1635,10 +1635,12 @@ static const word kFixedSpaceSize = 1 * kGiB;
 
 void Runtime::initializeJITState() {
   machine_code_ = new Space(kFixedSpaceSize);
+#if defined(__x86_64__)
   // TODO(T89276586): Only set X bit per-page after code is written and
   // finalized.
   OS::protectMemory(reinterpret_cast<byte*>(machine_code_->start()),
                     machine_code_->size(), OS::kReadWriteExecute);
+#endif
 }
 
 void Runtime::initializeLayouts() {

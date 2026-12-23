@@ -409,6 +409,11 @@ if ("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "x86_64")
     RUNTIME_ARCH_SOURCES
     runtime/interpreter-gen-x64.cpp
   )
+elseif ("${CMAKE_SYSTEM_PROCESSOR}" MATCHES "^(arm64|aarch64)$")
+  set(
+    RUNTIME_ARCH_SOURCES
+    runtime/interpreter-gen-cpp.cpp
+  )
 else()
   message(FATAL_ERROR "Unsupported architecture ${CMAKE_SYSTEM_PROCESSOR}")
 endif()
@@ -832,6 +837,13 @@ target_include_directories(
   ${XZ_INCLUDE_DIRS}
   ${ZLIB_INCLUDE_DIRS})
 target_compile_definitions(extension-modules PRIVATE _GNU_SOURCE)
+if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+  # Apple's sqlite3.h doesn't declare the loadable-extension API.
+  target_compile_definitions(
+    extension-modules
+    PRIVATE
+    SQLITE_OMIT_LOAD_EXTENSION)
+endif()
 target_compile_options(
   extension-modules
   PRIVATE
@@ -1035,7 +1047,9 @@ target_link_libraries(
 # --whole-archive option, so use their flavor of the flag.
 if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
   set(SET_WHOLE_ARCHIVE_FLAG -Wl,-all_load)
-  set(UNSET_WHOLE_ARCHIVE_FLAG -Wl,-noall_load)
+  # Apple's -all_load applies to every archive and can't be turned off; the
+  # old no-op -noall_load is rejected by the newer linker.
+  set(UNSET_WHOLE_ARCHIVE_FLAG)
 else()
   set(SET_WHOLE_ARCHIVE_FLAG -Wl,-whole-archive)
   set(UNSET_WHOLE_ARCHIVE_FLAG -Wl,-no-whole-archive)
