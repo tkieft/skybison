@@ -1503,8 +1503,8 @@ finally:
 
 #ifdef HAVE_BACKUP_API
 
-#define SEC_TO_NS 1e9
-#define NS_TO_MS 1e6
+#define SEC_TO_NS (1000 * 1000 * 1000)
+#define NS_TO_MS (1000 * 1000)
 
 static void
 time_overflow(void)
@@ -1535,7 +1535,7 @@ time_from_double(double value)
     d *= (double)SEC_TO_NS;
     d = (d >= 0.0) ? ceil(d) : floor(d);
 
-    if (d < INT64_MIN || INT64_MAX > d) {
+    if (!((double)INT64_MIN <= d && d < -(double)INT64_MIN)) {
         time_overflow();
         return -1;
     }
