@@ -108,35 +108,21 @@ PY_EXPORT char* Py_UniversalNewlineFgets(char* buf, int buf_size, FILE* stream,
     return nullptr;
   }
 
-  enum Newline {
-    CR = 0x1,
-    LF = 0x2,
-    CRLF = 0x4,
-  };
   char* ptr = buf;
   bool skipnextlf = false;
-  for (char ch; --buf_size > 0 && (ch = std::getc(stream)) != EOF;) {
-    int newlinetypes = 0;
+  for (int ch; --buf_size > 0 && (ch = std::getc(stream)) != EOF;) {
     if (skipnextlf) {
       skipnextlf = false;
       if (ch == '\n') {
         // Seeing a \n here with skipnextlf true means we saw a \r before.
-        newlinetypes |= Newline::CRLF;
         ch = std::getc(stream);
         if (ch == EOF) break;
-      } else {
-        // Note that c == EOF also brings us here, so we're okay
-        // if the last char in the file is a CR.
-        newlinetypes |= Newline::CR;
       }
     }
     if (ch == '\r') {
-      // A \r is translated into a \n, and we skip  an adjacent \n, if any.
-      // We don't set the newlinetypes flag until we've seen the next char.
+      // A \r is translated into a \n, and we skip an adjacent \n, if any.
       skipnextlf = true;
       ch = '\n';
-    } else if (ch == '\n') {
-      newlinetypes |= Newline::LF;
     }
     *ptr++ = ch;
     if (ch == '\n') break;
@@ -147,7 +133,7 @@ PY_EXPORT char* Py_UniversalNewlineFgets(char* buf, int buf_size, FILE* stream,
     // We have to readahead, which will cause a pause if we're reading
     // from an interactive stream, but that is very unlikely unless we're
     // doing something silly like exec(open("/dev/tty").read()).
-    char ch = std::getc(stream);
+    int ch = std::getc(stream);
     if (ch != '\n') std::ungetc(ch, stream);
   }
   if (ptr == buf) return nullptr;
