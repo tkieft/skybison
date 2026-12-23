@@ -122,6 +122,7 @@ set(
   -Wextra
   -Wno-missing-braces
   -Wno-missing-field-initializers
+  -Wno-deprecated-declarations
   -Wpedantic
   -Wshadow
   -fno-exceptions
@@ -370,11 +371,11 @@ else()
     OUTPUT
     ${FROZEN_MODULE_OUTPUT}
     COMMAND
-    /usr/bin/python3.8 util/freeze_modules.py ${FROZEN_MODULE_OUTPUT_DIR}
+    ${CPYTHON_EXECUTABLE} util/freeze_modules.py ${FROZEN_MODULE_OUTPUT_DIR}
       ${FROZEN_MODULE_INPUT}
     WORKING_DIRECTORY
     ${CMAKE_SOURCE_DIR}
-    DEPENDS util/freeze_modules.py ${FROZEN_MODULE_INPUT})
+    DEPENDS cpython util/freeze_modules.py ${FROZEN_MODULE_INPUT})
 endif()
 # This target is built in util/run_clang_tidy.py:create_compile_commands() to
 # ensure all generated files are present when clang-tidy runs.
@@ -838,6 +839,7 @@ target_compile_options(
   -Werror
   -Wextra
   -Wno-missing-field-initializers
+  -Wno-deprecated-declarations
   -Wno-unused-parameter
   -Wno-unused-result
   -Wsign-compare
@@ -845,6 +847,11 @@ target_compile_options(
   -DPy_BUILD_CORE)
 if (CMAKE_C_COMPILER_ID MATCHES "GNU")
   target_compile_options(extension-modules PRIVATE -Wno-cast-function-type)
+elseif (CMAKE_C_COMPILER_ID MATCHES "Clang")
+  target_compile_options(
+    extension-modules
+    PRIVATE
+    -Wno-cast-function-type-mismatch)
 endif()
 target_link_libraries(
   extension-modules
