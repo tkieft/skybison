@@ -76,8 +76,11 @@ class CAPABILITY("mutex") Mutex {
  public:
   Mutex() {}
 
-  void lock() ACQUIRE() { mut_.lock(); }
-  void unlock() RELEASE() { mut_.unlock(); }
+  // HAVE_THREAD_SAFETY_ATTRIBUTES is never set (the CMake feature check can't
+  // find benchmark.h), so the macros are no-ops; libc++'s std::mutex is
+  // annotated though, so opt these bodies out of the analysis directly.
+  void lock() ACQUIRE() __attribute__((no_thread_safety_analysis)) { mut_.lock(); }
+  void unlock() RELEASE() __attribute__((no_thread_safety_analysis)) { mut_.unlock(); }
   std::mutex& native_handle() { return mut_; }
 
  private:

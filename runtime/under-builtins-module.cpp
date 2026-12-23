@@ -4067,10 +4067,6 @@ RawObject FUNC(_builtins, _object_keys)(Thread* thread, Arguments args) {
   // Add in-object attributes
   Tuple in_object(&scope, layout.inObjectAttributes());
   word in_object_length = in_object.length();
-  word result_length = in_object_length;
-  if (layout.hasTupleOverflow()) {
-    result_length += Tuple::cast(layout.overflowAttributes()).length();
-  }
   for (word i = 0; i < in_object_length; i++) {
     Tuple pair(&scope, in_object.at(i));
     Object name(&scope, pair.at(0));
