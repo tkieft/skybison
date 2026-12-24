@@ -43,11 +43,11 @@ void listInsert(Thread* thread, const List& list, const Object& value,
 RawObject listPop(Thread* thread, const List& list, word index) {
   HandleScope scope(thread);
   Object popped(&scope, list.at(index));
-  list.atPut(index, NoneType::object());
   word last_index = list.numItems() - 1;
   if (index < last_index) {
     list.replaceFromWithStartAt(index, *list, last_index - index, index + 1);
   }
+  list.atPut(last_index, NoneType::object());
   list.setNumItems(last_index);
   return *popped;
 }
