@@ -207,10 +207,12 @@ static RawObject checkArgs(Thread* thread, const Function& function,
     // modifying `actual_names`.
     if (ordered_names == actual_names) {
       word actual_names_length = actual_names.length();
-      ordered_names = thread->runtime()->newMutableTuple(actual_names_length);
+      MutableTuple copy(
+          &scope, thread->runtime()->newMutableTuple(actual_names_length));
       for (word i = 0; i < actual_names_length; ++i) {
-        ordered_names.atPut(i, actual_names.at(i));
+        copy.atPut(i, actual_names.at(i));
       }
+      ordered_names = *copy;
     }
     DCHECK(ordered_names.isMutableTuple(), "MutableTuple is expected");
     bool swapped = false;

@@ -1640,7 +1640,13 @@ class RawTuple : public RawHeapObject {
 
   // Getters and setters.
   RawObject at(word index) const;
-  void atPut(word index, RawObject value) const;
+
+  // RawTuple should only be mutated
+  // - while constructing a tuple subclass whose value is already frozen
+  //   (C-API, structseq)
+  // - when replacing an immutable item with an equivalent value
+  //   (e.g. interned str)
+  void atPutUnsafe(word index, RawObject value) const;
 
   bool contains(RawObject object) const;
 
@@ -1656,6 +1662,8 @@ class RawMutableTuple : public RawTuple {
   RawObject becomeImmutable() const;
 
   void fill(RawObject value) const;
+
+  void atPut(word index, RawObject value) const;
 
   // Copy count elements from src to this tuple, starting at index dst_start
   void replaceFromWith(word dst_start, RawTuple src, word count) const;
@@ -5632,6 +5640,11 @@ inline RawObject RawMutableTuple::becomeImmutable() const {
   return *this;
 }
 
+inline void RawMutableTuple::atPut(word index, RawObject value) const {
+  DCHECK_INDEX(index, length());
+  *reinterpret_cast<RawObject*>(address() + (index * kPointerSize)) = value;
+}
+
 inline void RawMutableTuple::swap(word i, word j) const {
   RawObject tmp = at(i);
   atPut(i, at(j));
@@ -5652,7 +5665,7 @@ inline RawObject RawTuple::at(word index) const {
   return *reinterpret_cast<RawObject*>(address() + (index * kPointerSize));
 }
 
-inline void RawTuple::atPut(word index, RawObject value) const {
+inline void RawTuple::atPutUnsafe(word index, RawObject value) const {
   DCHECK_INDEX(index, length());
   *reinterpret_cast<RawObject*>(address() + (index * kPointerSize)) = value;
 }
@@ -6397,7 +6410,7 @@ inline RawObject RawDeque::at(word index) const {
 
 inline void RawDeque::atPut(word index, RawObject value) const {
   DCHECK_INDEX(index, capacity());
-  RawTuple::cast(items()).atPut(index, value);
+  RawMutableTuple::cast(items()).atPut(index, value);
 }
 
 inline word RawDeque::capacity() const {
@@ -6848,7 +6861,7 @@ inline void RawList::clearFrom(word idx) const {
 inline void RawList::atPut(word index, RawObject value) const {
   DCHECK_INDEX(index, numItems());
   RawObject items = instanceVariableAt(kItemsOffset);
-  RawTuple::cast(items).atPut(index, value);
+  RawMutableTuple::cast(items).atPut(index, value);
 }
 
 inline RawObject RawList::at(word index) const {

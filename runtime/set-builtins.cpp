@@ -43,12 +43,13 @@ static RawObject itemValue(RawTuple data, word index) {
   return data.at(index + kValueOffset);
 }
 
-static void itemAtPut(RawTuple data, word index, word hash, RawObject value) {
+static void itemAtPut(RawMutableTuple data, word index, word hash,
+                      RawObject value) {
   data.atPut(index + kHashOffset, SmallInt::fromWordTruncated(hash));
   data.atPut(index + kValueOffset, value);
 }
 
-static void itemAtPutTombstone(RawTuple data, word index) {
+static void itemAtPutTombstone(RawMutableTuple data, word index) {
   data.atPut(index + kHashOffset, Unbound::object());
   data.atPut(index + kValueOffset, NoneType::object());
 }
@@ -200,7 +201,7 @@ static word setLookupForInsertion(Thread* thread, const Tuple& data,
   }
 }
 
-static RawTuple setGrow(Thread* thread, const SetBase& set) {
+static RawMutableTuple setGrow(Thread* thread, const SetBase& set) {
   HandleScope scope(thread);
   Tuple data(&scope, set.data());
   word new_length = data.length() * Runtime::kSetGrowthFactor;
@@ -229,10 +230,10 @@ RawObject setAdd(Thread* thread, const SetBase& set, const Object& value,
     return itemValue(*data, index);
   }
 
-  Tuple new_data(&scope, *data);
   if (data.length() == 0 || 10 * set.numFilled() >= 3 * data.length()) {
-    new_data = setGrow(thread, set);
+    data = setGrow(thread, set);
   }
+  MutableTuple new_data(&scope, *data);
   index = setLookupForInsertion(thread, new_data, value, hash);
   DCHECK(index != -1, "unexpected index %ld", index);
   set.setData(*new_data);
@@ -319,7 +320,7 @@ bool setRemove(Thread* thread, const Set& set, const Object& key, word hash) {
   Tuple data(&scope, set.data());
   word index = setLookup(thread, data, key, hash);
   if (index != -1) {
-    itemAtPutTombstone(*data, index);
+    itemAtPutTombstone(MutableTuple::cast(*data), index);
     set.setNumItems(set.numItems() - 1);
     return true;
   }
@@ -883,9 +884,9 @@ bool setEquals(Thread* thread, const SetBase& set, const SetBase& other) {
 
 RawObject setPop(Thread* thread, const Set& set) {
   HandleScope scope(thread);
-  Tuple data(&scope, set.data());
   word num_items = set.numItems();
   if (num_items != 0) {
+    MutableTuple data(&scope, set.data());
     Object value(&scope, NoneType::object());
     for (word i = 0; setNextItem(set, &i, &value);) {
       itemAtPutTombstone(*data, i - kNumPointers);

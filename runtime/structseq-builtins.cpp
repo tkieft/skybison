@@ -32,7 +32,7 @@ RawObject structseqSetItem(Thread* thread, const Object& structseq, word index,
   Tuple tuple(&scope, user_tuple.value());
   word num_in_sequence = tuple.length();
   if (index < num_in_sequence) {
-    tuple.atPut(index, *value);
+    tuple.atPutUnsafe(index, *value);
     return NoneType::object();
   }
   word attribute_index = index - num_in_sequence + kUserTupleFields;

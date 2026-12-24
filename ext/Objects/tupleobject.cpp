@@ -79,7 +79,7 @@ PY_EXPORT PyObject* PyTuple_SET_ITEM_Func(PyObject* pytuple, Py_ssize_t pos,
          "non-tuple argument to PyTuple_SET_ITEM");
   RawTuple tuple = tupleUnderlying(obj);
   DCHECK_INDEX(pos, tuple.length());
-  tuple.atPut(pos, item);
+  tuple.atPutUnsafe(pos, item);
   return pyitem;
 }
 
@@ -102,7 +102,7 @@ PY_EXPORT int PyTuple_SetItem(PyObject* pytuple, Py_ssize_t pos,
     return -1;
   }
 
-  tuple.atPut(pos, item);
+  tuple.atPutUnsafe(pos, item);
   return 0;
 }
 

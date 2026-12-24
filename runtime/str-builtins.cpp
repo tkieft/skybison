@@ -766,7 +766,8 @@ void strInternInTuple(Thread* thread, const Object& items) {
     result = Runtime::internStr(thread, str);
     if (result.isError()) continue;
     if (result != str) {
-      tuple.atPut(i, *result);
+      // Safe: an equivalent immutable value as seen in Python
+      tuple.atPutUnsafe(i, *result);
     }
   }
 }
@@ -803,7 +804,8 @@ static bool strInternConstant(Thread* thread, Object* object) {
       item = tuple.at(i);
       if (strInternConstant(thread, &item)) {
         modified = true;
-        tuple.atPut(i, *item);
+        // Safe: an equivalent immutable value as seen in Python
+        tuple.atPutUnsafe(i, *item);
       }
     }
     if (!modified) return false;

@@ -2149,7 +2149,7 @@ TEST_F(InterpreterTest, CompareOpWithNeOperatorWithStrsRewritesToCompareNeStr) {
 
   // Revert the opcode back to COMPARE_OP_MONOMIRPHIC in case a non-str argument
   // is observed by evaluating `str_obj` != `tuple_obj`.
-  consts.atPut(0, runtime_->emptyTuple());
+  consts.atPutUnsafe(0, runtime_->emptyTuple());
   EXPECT_EQ(Interpreter::call0(thread_, function), Bool::trueObj());
   EXPECT_EQ(rewrittenBytecodeOpAt(rewritten_bytecode, 2),
             COMPARE_OP_MONOMORPHIC);

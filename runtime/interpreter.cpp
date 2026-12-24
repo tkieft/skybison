@@ -3188,8 +3188,8 @@ void Interpreter::storeAttrWithLocation(Thread* thread, RawObject receiver,
   }
 
   RawLayout layout = Layout::cast(thread->runtime()->layoutOf(receiver));
-  RawTuple overflow =
-      Tuple::cast(instance.instanceVariableAt(layout.overflowOffset()));
+  RawMutableTuple overflow =
+      MutableTuple::cast(instance.instanceVariableAt(layout.overflowOffset()));
   overflow.atPut(-offset - 1, value);
 }
 
@@ -3346,8 +3346,8 @@ HANDLER_INLINE Continue Interpreter::doStoreAttrInstanceOverflow(Thread* thread,
   DCHECK(offset < 0, "unexpected offset");
   RawInstance instance = Instance::cast(receiver);
   RawLayout layout = Layout::cast(thread->runtime()->layoutOf(receiver));
-  RawTuple overflow =
-      Tuple::cast(instance.instanceVariableAt(layout.overflowOffset()));
+  RawMutableTuple overflow =
+      MutableTuple::cast(instance.instanceVariableAt(layout.overflowOffset()));
   overflow.atPut(-offset - 1, thread->stackPeek(1));
   thread->stackDrop(2);
   return Continue::NEXT;
@@ -3382,7 +3382,7 @@ Interpreter::doStoreAttrInstanceOverflowUpdate(Thread* thread, word arg) {
     overflow = instance.instanceVariableAt(layout.overflowOffset());
   }
   instance.setLayoutId(new_layout_id);
-  overflow.atPut(offset, *value);
+  MutableTuple::cast(*overflow).atPut(offset, *value);
   thread->stackDrop(2);
   return Continue::NEXT;
 }
