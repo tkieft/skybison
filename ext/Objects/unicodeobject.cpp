@@ -1722,8 +1722,6 @@ PY_EXPORT PyObject* PyUnicode_FromFormatV(const char* format, va_list vargs) {
   writer.min_length = std::strlen(format) + 100;
   writer.overallocate = 1;
 
-  // This copy seems unnecessary but it may have been needed by CPython for
-  // historical reasons.
   va_copy(vargs2, vargs);
 
   for (const char* f = format; *f;) {

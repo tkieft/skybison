@@ -202,7 +202,7 @@ static void writeBytes(Thread* thread, Runtime* runtime,
 
 static const char* writeArg(Thread* thread, Runtime* runtime,
                             const Bytearray& writer, const char* start,
-                            va_list vargs) {
+                            va_list* vargs) {
   DCHECK(*start == '%', "index is not at a format specifier");
   const char* current = start + 1;
 
@@ -246,7 +246,7 @@ static const char* writeArg(Thread* thread, Runtime* runtime,
   char buffer[21];
   switch (*current) {
     case 'c': {
-      int c = va_arg(vargs, int);
+      int c = va_arg(*vargs, int);
       if (c < 0 || c > 255) {
         thread->raiseWithFmt(LayoutId::kOverflowError,
                              "PyBytes_FromFormatV(): "
@@ -258,35 +258,35 @@ static const char* writeArg(Thread* thread, Runtime* runtime,
     }
     case 'd':
       if (long_flag) {
-        std::sprintf(buffer, "%ld", va_arg(vargs, long));
+        std::sprintf(buffer, "%ld", va_arg(*vargs, long));
       } else if (size_t_flag) {
         std::sprintf(buffer, "%" PY_FORMAT_SIZE_T "d",
-                     va_arg(vargs, Py_ssize_t));
+                     va_arg(*vargs, Py_ssize_t));
       } else {
-        std::sprintf(buffer, "%d", va_arg(vargs, int));
+        std::sprintf(buffer, "%d", va_arg(*vargs, int));
       }
       writeBytes(thread, runtime, writer, buffer);
       return current + 1;
     case 'u':
       if (long_flag) {
-        std::sprintf(buffer, "%lu", va_arg(vargs, unsigned long));
+        std::sprintf(buffer, "%lu", va_arg(*vargs, unsigned long));
       } else if (size_t_flag) {
-        std::sprintf(buffer, "%" PY_FORMAT_SIZE_T "u", va_arg(vargs, size_t));
+        std::sprintf(buffer, "%" PY_FORMAT_SIZE_T "u", va_arg(*vargs, size_t));
       } else {
-        std::sprintf(buffer, "%u", va_arg(vargs, unsigned int));
+        std::sprintf(buffer, "%u", va_arg(*vargs, unsigned int));
       }
       writeBytes(thread, runtime, writer, buffer);
       return current + 1;
     case 'i':
-      std::sprintf(buffer, "%i", va_arg(vargs, int));
+      std::sprintf(buffer, "%i", va_arg(*vargs, int));
       writeBytes(thread, runtime, writer, buffer);
       return current + 1;
     case 'x':
-      std::sprintf(buffer, "%x", va_arg(vargs, int));
+      std::sprintf(buffer, "%x", va_arg(*vargs, int));
       writeBytes(thread, runtime, writer, buffer);
       return current + 1;
     case 's': {
-      const char* arg = va_arg(vargs, const char*);
+      const char* arg = va_arg(*vargs, const char*);
       word len = std::strlen(arg);
       if (precision > 0 && len > precision) {
         len = precision;
@@ -296,7 +296,7 @@ static const char* writeArg(Thread* thread, Runtime* runtime,
       return current + 1;
     }
     case 'p':
-      std::sprintf(buffer, "%p", va_arg(vargs, void*));
+      std::sprintf(buffer, "%p", va_arg(*vargs, void*));
       // %p is ill-defined, ensure leading 0x
       if (buffer[1] == 'X') {
         buffer[1] = 'x';
@@ -320,6 +320,8 @@ static const char* writeArg(Thread* thread, Runtime* runtime,
 }
 
 PY_EXPORT PyObject* PyBytes_FromFormatV(const char* format, va_list vargs) {
+  va_list vargs_copy;
+  va_copy(vargs_copy, vargs);
   Thread* thread = Thread::current();
   Runtime* runtime = thread->runtime();
   HandleScope scope(thread);
@@ -327,8 +329,11 @@ PY_EXPORT PyObject* PyBytes_FromFormatV(const char* format, va_list vargs) {
   runtime->bytearrayEnsureCapacity(thread, writer, std::strlen(format));
   while (*format) {
     if (*format == '%') {
-      format = writeArg(thread, runtime, writer, format, vargs);
-      if (format == nullptr) return nullptr;
+      format = writeArg(thread, runtime, writer, format, &vargs_copy);
+      if (format == nullptr) {
+        va_end(vargs_copy);
+        return nullptr;
+      }
     } else {
       const char* next = format + 1;
       while (*next && *next != '%') next++;
@@ -337,6 +342,7 @@ PY_EXPORT PyObject* PyBytes_FromFormatV(const char* format, va_list vargs) {
       format = next;
     }
   }
+  va_end(vargs_copy);
   return ApiHandle::newReference(runtime, bytearrayAsBytes(thread, writer));
 }
 
