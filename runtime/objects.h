@@ -745,7 +745,9 @@ class RawHeader : public RawObject {
   static const int kSize = kPointerSize;
 
   // Constants
-  static const word kMaxLayoutId = (1L << (kLayoutIdBits + 1)) - 1;
+  static const word kMaxLayoutId = kLayoutIdMask;
+  static_assert(kMaxLayoutId < (word{1} << kLayoutIdBits),
+                "layout id must fit in header");
   static const word kUninitializedHash = 0;
 
   RAW_OBJECT_COMMON(Header);
