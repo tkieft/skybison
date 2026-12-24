@@ -1000,6 +1000,24 @@ i = C(False)
 }
 
 TEST_F(UnderBuiltinsModuleTest,
+       UnderObjectKeysWithDeletedInObjectAttributeOmitsIt) {
+  HandleScope scope(thread_);
+  ASSERT_FALSE(runFromCStr(runtime_, R"(
+class C:
+  def __init__(self):
+    self.x = 1
+    self.y = 2
+instance = C()
+del instance.x
+)")
+                   .isError());
+  Object instance(&scope, mainModuleAt(runtime_, "instance"));
+  Object result(&scope, runBuiltin(FUNC(_builtins, _object_keys), instance));
+  ASSERT_TRUE(result.isList());
+  EXPECT_PYLIST_EQ(result, {"y"});
+}
+
+TEST_F(UnderBuiltinsModuleTest,
        UnderObjectKeysWithEmptyDictOverflowReturnsKeys) {
   HandleScope scope(thread_);
   ASSERT_FALSE(runFromCStr(runtime_, R"(

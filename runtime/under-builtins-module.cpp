@@ -4073,6 +4073,7 @@ RawObject FUNC(_builtins, _object_keys)(Thread* thread, Arguments args) {
     if (name.isNoneType()) continue;
     AttributeInfo info(pair.at(1));
     if (info.isHidden()) continue;
+    if (info.isDeleted()) continue;
     runtime->listAdd(thread, result, name);
   }
   // Add overflow attributes
@@ -4081,7 +4082,8 @@ RawObject FUNC(_builtins, _object_keys)(Thread* thread, Arguments args) {
     for (word i = 0, length = overflow.length(); i < length; i++) {
       Tuple pair(&scope, overflow.at(i));
       Object name(&scope, pair.at(0));
-      if (name == SmallInt::fromWord(0)) continue;
+      AttributeInfo info(pair.at(1));
+      if (info.isDeleted()) continue;
       runtime->listAdd(thread, result, name);
     }
   } else if (layout.hasDictOverflow()) {
